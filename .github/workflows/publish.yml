@@ -1,0 +1,45 @@
+name: publish
+
+# The exitlane release workflow pushes a signed build to the incoming
+# branch; this turns it into a GitHub release and deletes the branch.
+on:
+  push:
+    branches: [incoming]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: incoming
+
+      - name: Check the signature
+        run: |
+          ssh-keygen -Y verify -f <(grep -o 'exitlane-release namespaces="exitlane-release" ssh-ed25519 [A-Za-z0-9+/=]*' README.md | head -n 1) -I exitlane-release \
+            -n exitlane-release -s SHA256SUMS.sig <SHA256SUMS
+          sha256sum -c SHA256SUMS
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cat VERSION)
+          case "$version" in
+          v[0-9]*-*) kind=--prerelease ;;
+          v[0-9]*) kind=--latest ;;
+          *) echo "bad VERSION $version"; exit 1 ;;
+          esac
+          {
+            echo "Static Linux builds for x86_64 and aarch64."
+            echo
+            echo 'Install or upgrade an exit: `curl -fsSLO https://github.com/${{ github.repository }}/releases/download/'"$version"'/get.sh && sudo sh get.sh --invite TOKEN`'
+            echo
+            echo "SHA256SUMS is signed with the release key in the README (SHA256SUMS.sig)."
+          } >notes.md
+          gh release create "$version" --target main --title "exitlane $version" --notes-file notes.md $kind \
+            exitlane-*.tar.gz get.sh SHA256SUMS SHA256SUMS.sig
+          git push origin --delete incoming
