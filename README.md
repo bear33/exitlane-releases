@@ -20,7 +20,7 @@ before it installs anything. Run it again to upgrade; `sudo sh get.sh --uninstal
 ## Verify a download by hand
 
 ```sh
-echo 'exitlane-release namespaces="exitlane-release" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIo8XmTJna4FxAhuZzhtxbkyamLOY4uI67YFqXt11p11' >allowed_signers
+echo 'exitlane-release namespaces="exitlane-release" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINWOAyvN1MK5VDQJo4N2USEhcg6bWZReYutMXiuOJm/I' >allowed_signers
 ssh-keygen -Y verify -f allowed_signers -I exitlane-release -n exitlane-release -s SHA256SUMS.sig <SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
 ```
